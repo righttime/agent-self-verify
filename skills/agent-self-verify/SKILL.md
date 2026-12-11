@@ -46,7 +46,7 @@ verify_end out/result.json out/artifact.txt   # 산출물 경로(복수 가능)
 
 ---
 
-## 2) 기억 격리 감지·복구
+## 2) 기억 격리 감지 (읽기 전용)
 
 ### 문제
 기억 파일(`MEMORY.md` / `USER.md` / `memory/*.md`)의 provenance 판정 레코드가 `untrusted` 로 남으면
@@ -64,8 +64,16 @@ verify_end out/result.json out/artifact.txt   # 산출물 경로(복수 가능)
 
 ### 사용
 ```bash
-bash scripts/guard-memory.sh          # 감지만 (수정 없음)
-bash scripts/guard-memory.sh --fix    # 격리 발견 시 정리 → 자동 주입 복구
+bash scripts/guard-memory.sh          # 감지 + 리포트 (읽기 전용)
+bash scripts/guard-memory.sh --json   # 기계용 JSON
+```
+
+### 수리는 직접 실행
+이 스크립트는 **DB 를 열기만 하고 절대 쓰지 않는다.** 수리는 사람이 직접 실행한다:
+
+```bash
+bash scripts/guard-memory.sh            # 먼저 확인
+# 그다음 references/repair-memory.md 의 절차를 그대로 실행
 ```
 
 - 파일 **내용은 절대 건드리지 않는다.** 레코드만 정리한다.
@@ -123,6 +131,22 @@ python3 scripts/learn-outcome.py remove <id>
 이게 humanizer(고치기)와 다른 점이다. 기존 스킬은 문장을 고치지만,
 이 스킬은 **시스템이 스스로 나아지게** 만든다.
 
+## ⚠️ 안전 설계 (Security)
+
+이 스킬은 공개 배포를 전제로 설계했다.
+
+| 원칙 | 구현 |
+|---|---|
+| **읽기 전용 기본** | `guard-memory.sh` 는 DB 를 열기만 하고 **절대 쓰지 않는다** |
+| 수리는 수동 | 에이전트 내부 상태를 고치는 건 사람이 명시적으로 실행 (`references/repair-memory.md`) |
+| 파일 내용 불변 | 어떤 경로에서도 기억/사용자 파일 **내용을 수정하지 않는다** |
+| 비밀 마스커 | 학습 저장소에 자격증명·개인정보가 들어가면 자동으로 `[REDACTED]` 로 바뀐다 |
+| 범위 제한 | 격리 대상은 `MEMORY.md` / `USER.md` / `memory/*.md` 뿐. 세션 트랜스크립트는 기본 제외 |
+| 자기 쓰기 격리 | 학습 저장소는 워크스페이스 `out/` 아래에만 쓴다 |
+
+**왜 수리를 분리했나**: 공개 스킬이 설치자의 에이전트 상태 DB 를 스스로 고치게 하는 건
+권한 범위가 과도하다. 감지는 위험이 없고, 수리는 사람이 결정하는 게 맞다.
+
 ## 파일
 
 ```
@@ -130,9 +154,11 @@ skills/agent-self-verify/
 ├── SKILL.md
 └── scripts/
     ├── verify-job.sh      # 잡 증거 기반 판정
-    ├── guard-memory.sh    # 기억 provenance 격리 감지·복구
-    └── learn-outcome.py   # 범용 학습 저장소
+    ├── guard-memory.sh    # 기억 provenance 격리 감지 (읽기 전용)
+    └── learn-outcome.py   # 범용 학습 저장소 (비밀 마스커)
 ```
+
+수리 절차 문서는 `references/repair-memory.md` 참고.
 
 **외부 의존성 없음.** bash + python3 표준 라이브러리만.
 
@@ -140,5 +166,5 @@ skills/agent-self-verify/
 
 이 스킬을 만든 자리에서 **자기 자신의 격리를 발견·복구**했다.
 - untrusted 청크 326건 중 기억 파일 관련 7건(`memory/*.md`)이 실제 문제
-- `--fix` 실행 후 재확인 → **격리 없음**
+- 수리 실행 후 재확인 → **격리 없음**
 - 세션 트랜스크립트(sessions/) 319건은 기억 파일이 아니므로 기본 대상에서 제외
