@@ -4,6 +4,21 @@
 
 [🇰🇷 한국어](README.md) · [🇬🇧 English](README.en.md)
 
+## 스킬 2개로 분리 (v1.0.3 / 2026-12-11)
+
+원래 한 스킬에 있던 **기억 격리 감지**를 분리했습니다.
+
+| ClawHub 슬러그 | 내용 | 표면 |
+|---|---|---|
+| `agent-self-verify` | 잡 증거 판정(`verify-job.sh`) + 성공/실패 학습 저장소(`learn-outcome.py`) | 쓰기 허용(워크스페이스 `out/` 한정) |
+| `memory-provenance-audit` | 기억 provenance 격리 **감지만**(`guard-memory.sh`) | **완전 읽기 전용** |
+
+`memory-provenance-audit` 는 격리를 해제하거나 신뢰 상태를 바꾸는 기능이 없습니다.
+수리는 운영자가 공식 절차로 직접 판단해 처리합니다(자동 승격은 의도적으로 제외).
+
+`docs/repair-memory.md` 는 GitHub 참고용이며 어떤 ClawHub 패키지에도 포함되지 않습니다.
+
+
 ## 왜
 
 에이전트 시스템에서 가장 위험한 실패는 **조용한 실패**입니다.

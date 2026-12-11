@@ -92,7 +92,7 @@ else:
     print(' 청크 격리 : 전체 %d건 / 기억파일 관련 %d건' % (report['chunk_untrusted'], report['memory_chunk_untrusted']))
     if report['quarantined']:
         print('')
-        print(' ⚠ 격리 발견 — 복구는 사람이 직접 실행하세요:')
+        print(' ⚠ 격리 발견 — 조치 방법은 이 스킬에 포함되지 않습니다. 운영자가 직접 판단해 처리하세요:')
         print('   references/repair-memory.md 참고')
     else:
         print('')
