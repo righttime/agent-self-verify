@@ -7,14 +7,13 @@
 #        (오너 턴이 아닌 턴에서 기억 파일을 편집하면 기록된다)
 #
 # [★ 이 스크립트는 아무것도 고치지 않는다 — 읽기 전용이다]
-#   DB 를 열기만 하고 절대 쓰지 않는다.
-#   수리는 사람이 직접 실행하는 절차로 분리했다:
-#       references/repair-memory.md
-#   (공개 스킬이 에이전트 내부 상태를 스스로 고치게 하는 건 위험하므로 의도적으로 분리했다)
+#   DB 를 열기만 하고 절대 쓰지 않는다. 파일도 만들지 않는다 (로그를 남기려면 --log 지정).
+#   격리를 해제하거나 신뢰 상태를 바꾸는 기능은 이 스크립트에 없다.
 #
 # [사용법]
 #   bash scripts/guard-memory.sh          # 감지 + 리포트
 #   bash scripts/guard-memory.sh --json   # 기계용 JSON
+#   bash scripts/guard-memory.sh --json --log out/guard.log   # (선택) 로그 파일 남기기
 set -u
 export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -36,9 +35,16 @@ AGENT_DB="${OPENCLAW_AGENT_DIR:-$OPENCLAW_HOME/agents/main/agent}/openclaw-agent
 AS_JSON=0
 [ "${1:-}" = "--json" ] && AS_JSON=1
 
-OUT_ROOT="${SELF_VERIFY_DIR:-$OPENCLAW_HOME/workspace/out/self-verify}"
-mkdir -p "$OUT_ROOT"
-LOG="$OUT_ROOT/guard-memory.log"
+LOG=""
+if [ "${1:-}" = "--log" ]; then
+  OUT_ROOT="${SELF_VERIFY_DIR:-$OPENCLAW_HOME/workspace/out/self-verify}"
+  mkdir -p "$OUT_ROOT"
+  LOG="$OUT_ROOT/guard-memory.log"
+elif [ "${2:-}" = "--log" ]; then
+  OUT_ROOT="${SELF_VERIFY_DIR:-$OPENCLAW_HOME/workspace/out/self-verify}"
+  mkdir -p "$OUT_ROOT"
+  LOG="$OUT_ROOT/guard-memory.log"
+fi
 
 python3 - "$STATE_DB" "$AGENT_DB" "$AS_JSON" "$LOG" <<'PY'
 import sqlite3, json, sys, os, datetime
@@ -49,7 +55,7 @@ def ro(db):
 
 report = {'ts': datetime.datetime.now().isoformat(timespec='seconds'),
           'state_db': state_db, 'agent_db': agent_db,
-          'file_records': [], 'chunk_untrusted': 0, 'memory_chunk_untrusted': 0}
+          'file_records': [], 'chunk_untrusted_total': 0, 'memory_chunk_untrusted': 0}
 
 # --- 1) 파일 레코드 (읽기 전용) ---
 try:
@@ -69,7 +75,7 @@ except Exception as e:
 # --- 2) 청크 레코드 (실제 주입 단위) ---
 try:
     c = ro(agent_db)
-    report['chunk_untrusted'] = c.execute(
+    report['chunk_untrusted_total'] = c.execute(
         "select count(*) from memory_index_chunk_provenance where origin_class='untrusted'").fetchone()[0]
     report['memory_chunk_untrusted'] = c.execute("""select count(*) from memory_index_chunk_provenance pc
         join memory_index_chunks ch on ch.id=pc.chunk_id
@@ -89,20 +95,20 @@ else:
     print(' 파일 격리 : %d건' % len(report['file_records']))
     for r in report['file_records'][:10]:
         print('   - %s (originClass=%s)' % (r['relativePath'], r['originClass']))
-    print(' 청크 격리 : 전체 %d건 / 기억파일 관련 %d건' % (report['chunk_untrusted'], report['memory_chunk_untrusted']))
+    print(' 청크 격리 : 전체 %d건 / 기억파일 관련 %d건' % (report['chunk_untrusted_total'], report['memory_chunk_untrusted']))
     if report['quarantined']:
         print('')
-        print(' ⚠ 격리 발견 — 조치 방법은 이 스킬에 포함되지 않습니다. 운영자가 직접 판단해 처리하세요:')
-        print('   references/repair-memory.md 참고')
+        print(' ⚠ 격리 발견 — 조치 방법은 이 스킬에 포함되지 않습니다. 운영자가 직접 판단해 처리하세요.')
     else:
         print('')
         print(' ✓ 격리 없음 — 조치 불필요')
     print('')
     print(' (이 스크립트는 DB 를 열기만 하고 절대 쓰지 않습니다)')
 
-try:
-    with open(log_path, 'a', encoding='utf-8') as f:
-        f.write(json.dumps(report, ensure_ascii=False) + '\n')
-except Exception:
-    pass
+if log_path:
+    try:
+        with open(log_path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(report, ensure_ascii=False) + '\n')
+    except Exception:
+        pass
 PY

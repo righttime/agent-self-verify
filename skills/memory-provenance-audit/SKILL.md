@@ -18,6 +18,7 @@ description: '에이전트 기억 파일(MEMORY.md / USER.md / memory/*.md)의 p
 ```bash
 bash scripts/guard-memory.sh          # 사람용 리포트
 bash scripts/guard-memory.sh --json   # 기계용 JSON
+bash scripts/guard-memory.sh --json --log   # (선택) 로그 파일 남기기
 ```
 
 출력 예시(요약):
@@ -47,7 +48,7 @@ bash scripts/guard-memory.sh --json   # 기계용 JSON
 | 네트워크 없음 | 외부 접속·다운로드·원격 코드 실행 없음 |
 | 자격증명 없음 | 비밀값을 읽지도 쓰지도 않는다 |
 | 범위 제한 | `MEMORY.md` / `USER.md` / `memory/*.md` 만. 세션 트랜스크립트는 기본 제외 |
-| 자기 쓰기 격리 | 아무것도 쓰지 않는다 (출력은 stdout) |
+| **파일도 안 씀** | 기본적으로 파일을 만들지 않는다. 로그가 필요하면 `--log` 를 명시할 때만 |
 
 **수리는 이 스킬의 범위가 아니다.** 격리가 발견되면 운영자가 공식 절차에 따라
 직접 판단해 처리한다. 자동 승격은 의도적으로 제공하지 않는다 —
