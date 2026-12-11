@@ -4,6 +4,16 @@
 
 [🇰🇷 한국어](README.md) · [🇬🇧 English](README.en.md)
 
+
+## 배포 노트 (2026-12-11)
+
+- ClawHub: `righttime/agent-self-verify` v1.0.4 published · `righttime/memory-provenance-audit` v1.0.1 published
+- publish 는 **절대경로**로 할 것. 상대경로는 워크스페이스 설치본을 올린다.
+- 스킬 폴더에 `.clawhubignore` 로 `__pycache__/` `*.pyc` 를 명시할 것
+  (저장소 루트 .gitignore 로는 패키징에서 안 막힌다).
+- 격리 해제(승격) 절차는 어떤 패키지에도 넣지 말 것 → `malicious` 판정.
+- 읽기 전용을 주장하면 파일 생성까지 없애야 한다 → `suspicious` 판정.
+
 ## 스킬 2개로 분리 (v1.0.3 / 2026-12-11)
 
 원래 한 스킬에 있던 **기억 격리 감지**를 분리했습니다.
