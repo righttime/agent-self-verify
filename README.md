@@ -23,6 +23,9 @@
 | `agent-self-verify` | 잡 증거 판정(`verify-job.sh`) + 성공/실패 학습 저장소(`learn-outcome.py`) | 쓰기 허용(워크스페이스 `out/` 한정) |
 | `memory-provenance-audit` | 기억 provenance 격리 **감지만**(`guard-memory.sh`) | **완전 읽기 전용** |
 
+<p align="center"><img src="assets/hero3.png" alt="memory-provenance-audit" width="640"></p>
+
+
 `memory-provenance-audit` 는 격리를 해제하거나 신뢰 상태를 바꾸는 기능이 없습니다.
 수리는 운영자가 공식 절차로 직접 판단해 처리합니다(자동 승격은 의도적으로 제외).
 
